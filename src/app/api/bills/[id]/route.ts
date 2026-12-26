@@ -3,7 +3,7 @@ import { connectDB } from "@/lib/mongoose";
 import BillModel from "@/models/Bill";
 import CustomerModel from "@/models/Customer";
 import CustomerBalanceModel from "@/models/CustomerBalance";
-import { getAuthUserId } from "@/lib/authHelper";
+import { requireActiveAuthUser } from "@/lib/authHelper";
 
 function mapBill(b: Record<string, unknown>) {
     return {
@@ -54,8 +54,9 @@ function billNetTotals(items: any[]) {
 import { recalculateCustomerLedger } from "@/lib/recalcLedger";
 
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
-    const userId = getAuthUserId(req);
-    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireActiveAuthUser(req);
+    if ("error" in auth) return auth.error;
+    const { userId } = auth;
     try {
         await connectDB();
         const { id } = await context.params;
@@ -71,8 +72,9 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
 }
 
 export async function PUT(req: NextRequest, context: { params: Promise<{ id: string }> }) {
-    const userId = getAuthUserId(req);
-    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireActiveAuthUser(req);
+    if ("error" in auth) return auth.error;
+    const { userId } = auth;
     try {
         await connectDB();
         const { id } = await context.params;
@@ -102,8 +104,9 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
 }
 
 export async function DELETE(req: NextRequest, context: { params: Promise<{ id: string }> }) {
-    const userId = getAuthUserId(req);
-    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireActiveAuthUser(req);
+    if ("error" in auth) return auth.error;
+    const { userId } = auth;
     try {
         await connectDB();
         const { id } = await context.params;

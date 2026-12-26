@@ -7,6 +7,8 @@ export interface IUser extends Document {
     phone?: string;
     resetOtp?: string;
     resetOtpExpiry?: Date;
+    pentaforgeLicenseKey?: string;
+    pentaforgeInstallationId?: string;
     createdAt: Date;
 }
 
@@ -18,6 +20,8 @@ const UserSchema = new Schema<IUser>(
         phone: { type: String },
         resetOtp: { type: String },
         resetOtpExpiry: { type: Date },
+        pentaforgeLicenseKey: { type: String, trim: true },
+        pentaforgeInstallationId: { type: String, trim: true },
     },
     { timestamps: true }
 );

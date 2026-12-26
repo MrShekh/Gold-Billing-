@@ -3,11 +3,12 @@ import { connectDB } from "@/lib/mongoose";
 import CustomerModel from "@/models/Customer";
 import BillModel from "@/models/Bill";
 import CustomerBalanceModel from "@/models/CustomerBalance";
-import { getAuthUserId } from "@/lib/authHelper";
+import { requireActiveAuthUser } from "@/lib/authHelper";
 
 export async function GET(req: NextRequest) {
-    const userId = getAuthUserId(req);
-    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireActiveAuthUser(req);
+    if ("error" in auth) return auth.error;
+    const { userId } = auth;
     try {
         await connectDB();
         const [customers, bills, balances] = await Promise.all([

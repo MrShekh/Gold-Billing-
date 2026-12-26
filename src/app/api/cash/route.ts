@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongoose";
 import CashPersonModel from "@/models/CashPerson";
 import CashEntryModel from "@/models/CashEntry";
-import { getAuthUserId } from "@/lib/authHelper";
+import { requireActiveAuthUser } from "@/lib/authHelper";
 
 // Balance > 0  => person owes the client. Balance < 0 => client owes the person.
 export async function GET(req: NextRequest) {
-    const userId = getAuthUserId(req);
-    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireActiveAuthUser(req);
+    if ("error" in auth) return auth.error;
+    const { userId } = auth;
     try {
         await connectDB();
         const [people, entries] = await Promise.all([
@@ -32,8 +33,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-    const userId = getAuthUserId(req);
-    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireActiveAuthUser(req);
+    if ("error" in auth) return auth.error;
+    const { userId } = auth;
     try {
         await connectDB();
         const { name, phone } = await req.json();

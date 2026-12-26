@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongoose";
 import CustomerBalanceModel from "@/models/CustomerBalance";
-import { getAuthUserId } from "@/lib/authHelper";
+import { requireActiveAuthUser } from "@/lib/authHelper";
 
 export async function GET(req: NextRequest) {
-    const userId = getAuthUserId(req);
-    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireActiveAuthUser(req);
+    if ("error" in auth) return auth.error;
+    const { userId } = auth;
     try {
         await connectDB();
         const { searchParams } = new URL(req.url);
@@ -38,8 +39,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-    const userId = getAuthUserId(req);
-    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireActiveAuthUser(req);
+    if ("error" in auth) return auth.error;
+    const { userId } = auth;
     try {
         await connectDB();
         const { customerId, paidFineGold, paidCash } = await req.json();

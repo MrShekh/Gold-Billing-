@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongoose";
 import CustomerModel from "@/models/Customer";
-import { getAuthUserId } from "@/lib/authHelper";
+import { requireActiveAuthUser } from "@/lib/authHelper";
 
 export async function GET(req: NextRequest) {
-    const userId = getAuthUserId(req);
-    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireActiveAuthUser(req);
+    if ("error" in auth) return auth.error;
+    const { userId } = auth;
     try {
         await connectDB();
         const customers = await CustomerModel.find({ userId }).sort({ createdAt: -1 }).lean();
@@ -23,8 +24,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-    const userId = getAuthUserId(req);
-    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireActiveAuthUser(req);
+    if ("error" in auth) return auth.error;
+    const { userId } = auth;
     try {
         await connectDB();
         const { name, phone, address } = await req.json();

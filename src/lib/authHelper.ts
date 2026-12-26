@@ -1,5 +1,6 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
+import { validateUserLicense } from "@/lib/pentaforgeLicense";
 
 const JWT_SECRET = process.env.JWT_SECRET || "goldbill_secret_change_in_production";
 
@@ -16,4 +17,27 @@ export function getAuthUserId(req: NextRequest): string | null {
     } catch {
         return null;
     }
+}
+
+export async function requireActiveAuthUser(
+    req: NextRequest
+): Promise<{ userId: string } | { error: NextResponse }> {
+    const userId = getAuthUserId(req);
+    if (!userId) {
+        return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+    }
+    const license = await validateUserLicense(userId);
+    if (!license.valid) {
+        return {
+            error: NextResponse.json(
+                {
+                    error: "Account temporarily suspended due to pending annual maintenance.",
+                    code: "LICENSE_SUSPENDED",
+                    licenseStatus: license.status,
+                },
+                { status: 402 }
+            ),
+        };
+    }
+    return { userId };
 }

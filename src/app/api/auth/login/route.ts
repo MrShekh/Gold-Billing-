@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { connectDB } from "@/lib/mongoose";
 import User from "@/models/User";
+import { validateUserLicense } from "@/lib/pentaforgeLicense";
 
 const JWT_SECRET = process.env.JWT_SECRET || "goldbill_secret_change_in_production";
 
@@ -37,9 +38,12 @@ export async function POST(req: NextRequest) {
             { expiresIn: "30d" }
         );
 
+        const license = await validateUserLicense(user._id.toString(), { force: true });
+
         const response = NextResponse.json({
             success: true,
             user: { email: user.email, username: user.username },
+            license,
         });
         response.cookies.set("auth_token", token, {
             httpOnly: true,

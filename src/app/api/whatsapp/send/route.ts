@@ -1,24 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import jwt from "jsonwebtoken";
 import { connectDB } from "@/lib/mongoose";
 import WhatsAppLog from "@/models/WhatsAppLog";
-
-const JWT_SECRET = process.env.JWT_SECRET || "goldbill_secret_change_in_production";
+import { requireActiveAuthUser } from "@/lib/authHelper";
 
 export async function POST(req: NextRequest) {
   try {
-    const token = req.cookies.get("auth_token")?.value;
-
-    if (!token) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    let decoded: { id: string; email: string; username: string };
-    try {
-      decoded = jwt.verify(token, JWT_SECRET) as { id: string; email: string; username: string };
-    } catch {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireActiveAuthUser(req);
+    if ("error" in auth) return auth.error;
+    const { userId } = auth;
 
     const body = await req.json();
     const { billId, customerId, phone, customerName, billNumber, pdfBuffer } = body;
@@ -59,7 +48,7 @@ export async function POST(req: NextRequest) {
 
     // Log it to MongoDB
     await WhatsAppLog.create({
-      userId: decoded.id,
+      userId,
       billId: billId,
       customerId: customerId || undefined,
       phone: cleanPhone,

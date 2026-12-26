@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongoose";
 import CashPersonModel from "@/models/CashPerson";
 import CashEntryModel from "@/models/CashEntry";
-import { getAuthUserId } from "@/lib/authHelper";
+import { requireActiveAuthUser } from "@/lib/authHelper";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function GET(req: NextRequest, context: Ctx) {
-    const userId = getAuthUserId(req);
-    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireActiveAuthUser(req);
+    if ("error" in auth) return auth.error;
+    const { userId } = auth;
     try {
         await connectDB();
         const { id } = await context.params;
@@ -38,8 +39,9 @@ export async function GET(req: NextRequest, context: Ctx) {
 
 // Add a transaction, or settle (body: { settle: true, amount? })
 export async function POST(req: NextRequest, context: Ctx) {
-    const userId = getAuthUserId(req);
-    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireActiveAuthUser(req);
+    if ("error" in auth) return auth.error;
+    const { userId } = auth;
     try {
         await connectDB();
         const { id } = await context.params;
@@ -83,8 +85,9 @@ export async function POST(req: NextRequest, context: Ctx) {
 
 // Edit name / number
 export async function PUT(req: NextRequest, context: Ctx) {
-    const userId = getAuthUserId(req);
-    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireActiveAuthUser(req);
+    if ("error" in auth) return auth.error;
+    const { userId } = auth;
     try {
         await connectDB();
         const { id } = await context.params;
@@ -105,8 +108,9 @@ export async function PUT(req: NextRequest, context: Ctx) {
 
 // Delete a person (all entries) or a single entry via ?entryId=
 export async function DELETE(req: NextRequest, context: Ctx) {
-    const userId = getAuthUserId(req);
-    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireActiveAuthUser(req);
+    if ("error" in auth) return auth.error;
+    const { userId } = auth;
     try {
         await connectDB();
         const { id } = await context.params;

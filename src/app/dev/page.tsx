@@ -9,6 +9,8 @@ interface UserRecord {
     phone: string | null;
     createdAt: string;
     hasResetPending: boolean;
+    hasLicenseKey?: boolean;
+    licenseKeySuffix?: string | null;
 }
 
 export default function DevAdminPage() {
@@ -32,7 +34,13 @@ export default function DevAdminPage() {
     const [createEmail, setCreateEmail] = useState("");
     const [createUsername, setCreateUsername] = useState("");
     const [createPwd, setCreatePwd] = useState("");
+    const [createLicenseKey, setCreateLicenseKey] = useState("");
     const [creating, setCreating] = useState(false);
+
+    // Bind license form
+    const [licenseEmail, setLicenseEmail] = useState("");
+    const [licenseKeyInput, setLicenseKeyInput] = useState("");
+    const [bindingLicense, setBindingLicense] = useState(false);
 
     async function fetchUsers(sec: string) {
         setLoading(true);
@@ -67,7 +75,7 @@ export default function DevAdminPage() {
             const res = await fetch("/api/dev/users", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json", "x-dev-secret": secret },
-                body: JSON.stringify({ email: createEmail, username: createUsername, password: createPwd }),
+                body: JSON.stringify({ email: createEmail, username: createUsername, password: createPwd, licenseKey: createLicenseKey }),
             });
             const data = await res.json();
             if (data.success) {
@@ -75,6 +83,7 @@ export default function DevAdminPage() {
                 setCreateEmail("");
                 setCreateUsername("");
                 setCreatePwd("");
+                setCreateLicenseKey("");
                 await fetchUsers(secret);
             } else {
                 setError(data.error || "Create failed");
@@ -83,6 +92,33 @@ export default function DevAdminPage() {
             setError("Create request failed.");
         } finally {
             setCreating(false);
+        }
+    }
+
+    async function handleBindLicense() {
+        if (!licenseEmail) return;
+        setBindingLicense(true);
+        setError("");
+        setSuccess("");
+        try {
+            const res = await fetch("/api/dev/users", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json", "x-dev-secret": secret },
+                body: JSON.stringify({ email: licenseEmail, licenseKey: licenseKeyInput }),
+            });
+            const data = await res.json();
+            if (data.success) {
+                setSuccess(data.licenseKeySuffix ? `License (…${data.licenseKeySuffix}) linked to ${licenseEmail}.` : `License unlinked from ${licenseEmail}.`);
+                setLicenseEmail("");
+                setLicenseKeyInput("");
+                await fetchUsers(secret);
+            } else {
+                setError(data.error || "License update failed");
+            }
+        } catch {
+            setError("License update request failed.");
+        } finally {
+            setBindingLicense(false);
         }
     }
 
@@ -245,15 +281,20 @@ export default function DevAdminPage() {
                                                             <span>Created: {new Date(u.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
                                                         </div>
                                                     </div>
-                                                    {u.hasResetPending ? (
-                                                        <span style={{ background: "rgba(251,191,36,0.12)", border: "1px solid rgba(251,191,36,0.2)", color: "#fbbf24", fontSize: 11, fontWeight: 600, padding: "4px 10px", borderRadius: 20 }}>
-                                                            OTP Pending
+                                                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+                                                        {u.hasResetPending ? (
+                                                            <span style={{ background: "rgba(251,191,36,0.12)", border: "1px solid rgba(251,191,36,0.2)", color: "#fbbf24", fontSize: 11, fontWeight: 600, padding: "4px 10px", borderRadius: 20 }}>
+                                                                OTP Pending
+                                                            </span>
+                                                        ) : (
+                                                            <span style={{ background: "rgba(74,207,125,0.12)", border: "1px solid rgba(74,207,125,0.2)", color: "#4acf7d", fontSize: 11, fontWeight: 600, padding: "4px 10px", borderRadius: 20 }}>
+                                                                Active
+                                                            </span>
+                                                        )}
+                                                        <span style={{ background: u.hasLicenseKey ? "rgba(59,130,246,0.14)" : "rgba(156,163,175,0.12)", border: "1px solid rgba(255,255,255,0.1)", color: u.hasLicenseKey ? "#93c5fd" : "#9ca3af", fontSize: 11, fontWeight: 600, padding: "3px 9px", borderRadius: 20 }}>
+                                                            {u.hasLicenseKey ? `Licensed (…${u.licenseKeySuffix})` : "Unlinked"}
                                                         </span>
-                                                    ) : (
-                                                        <span style={{ background: "rgba(74,207,125,0.12)", border: "1px solid rgba(74,207,125,0.2)", color: "#4acf7d", fontSize: 11, fontWeight: 600, padding: "4px 10px", borderRadius: 20 }}>
-                                                            Active
-                                                        </span>
-                                                    )}
+                                                    </div>
                                                 </div>
                                             </div>
                                         ))
@@ -304,12 +345,56 @@ export default function DevAdminPage() {
                                                 style={{ width: "100%", background: "#181824", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 8, padding: "10px 14px", color: "#fff", fontSize: 14, outline: "none" }}
                                             />
                                         </div>
+                                        <div>
+                                            <label style={{ fontSize: 12, fontWeight: 600, color: "#9ca3af", display: "block", marginBottom: 6 }}>PENTAFORGE LICENSE KEY (optional)</label>
+                                            <input
+                                                type="text"
+                                                placeholder="PF-..."
+                                                value={createLicenseKey}
+                                                onChange={e => setCreateLicenseKey(e.target.value)}
+                                                style={{ width: "100%", background: "#181824", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 8, padding: "10px 14px", color: "#fff", fontSize: 13, outline: "none", fontFamily: "monospace" }}
+                                            />
+                                        </div>
                                         <button
                                             onClick={handleCreateUser}
                                             disabled={creating || !createEmail || !createUsername || !createPwd}
                                             style={{ background: "rgba(74,207,125,0.12)", color: "#4acf7d", border: "1px solid #4acf7d", borderRadius: 8, padding: "12px 20px", fontWeight: 700, cursor: "pointer", fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, transition: "background 0.2s", opacity: (creating || !createEmail || !createUsername || !createPwd) ? 0.5 : 1 }}
                                         >
                                             {creating ? "Creating…" : "✚ Create Account"}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* Action 0.5: Link PentaForge License */}
+                                <div style={{ background: "#11111a", border: "1px solid rgba(59,130,246,0.25)", borderRadius: 16, padding: 28 }}>
+                                    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+                                        <Shield size={20} style={{ color: "#93c5fd" }} />
+                                        <h3 style={{ margin: 0, fontSize: 18, fontWeight: 600, color: "#93c5fd" }}>Bind PentaForge License</h3>
+                                    </div>
+                                    <p style={{ color: "#9ca3af", fontSize: 13, lineHeight: 1.5, margin: "0 0 16px" }}>
+                                        Attach a PentaForge OS license key per user (e.g. Rahul vs Murshid). Leave the key blank to unlink.
+                                    </p>
+                                    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                                        <input
+                                            type="email"
+                                            placeholder="User email"
+                                            value={licenseEmail}
+                                            onChange={e => setLicenseEmail(e.target.value)}
+                                            style={{ width: "100%", background: "#181824", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 8, padding: "10px 14px", color: "#fff", fontSize: 14, outline: "none" }}
+                                        />
+                                        <input
+                                            type="text"
+                                            placeholder="PF-... (leave empty to unlink)"
+                                            value={licenseKeyInput}
+                                            onChange={e => setLicenseKeyInput(e.target.value)}
+                                            style={{ width: "100%", background: "#181824", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 8, padding: "10px 14px", color: "#fff", fontSize: 13, outline: "none", fontFamily: "monospace" }}
+                                        />
+                                        <button
+                                            onClick={handleBindLicense}
+                                            disabled={bindingLicense || !licenseEmail}
+                                            style={{ background: "rgba(59,130,246,0.12)", color: "#93c5fd", border: "1px solid #60a5fa", borderRadius: 8, padding: "12px 20px", fontWeight: 700, cursor: "pointer", fontSize: 14, opacity: (bindingLicense || !licenseEmail) ? 0.5 : 1 }}
+                                        >
+                                            {bindingLicense ? "Saving..." : "Save License Link"}
                                         </button>
                                     </div>
                                 </div>
