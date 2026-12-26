@@ -25,6 +25,8 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
 
   if (license && !license.valid) {
     const pay = license.paymentInfo;
+    const phoneDigits = (pay?.supportPhone || "").replace(/\D/g, "");
+    const waDigits = phoneDigits.length === 10 ? `91${phoneDigits}` : phoneDigits;
     return (
       <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, background: "#0b0d13", color: "#f3f4f6" }}>
         <div style={{ maxWidth: 460, width: "100%", background: "#141722", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 16, padding: "28px 24px", textAlign: "center", boxShadow: "0 20px 45px rgba(0,0,0,0.45)" }}>
@@ -32,10 +34,10 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
             Service Temporarily Paused
           </div>
           <h1 style={{ fontSize: 22, fontWeight: 700, margin: "0 0 10px", color: "#ffffff" }}>
-            Annual Maintenance Renewal Pending
+            Annual Maintenance Renewal Pending (₹8,000/year)
           </h1>
           <p style={{ fontSize: 14, color: "#cbd5e1", lineHeight: 1.55, margin: "0 0 16px" }}>
-            Access for account <strong>{user.username}</strong> has been paused due to pending annual server &amp; maintenance renewal.
+            Access for account <strong>{user.username}</strong> has been paused due to pending annual server &amp; maintenance renewal of <strong>₹8,000/year</strong>.
           </p>
           <div style={{ background: "rgba(16,185,129,0.12)", border: "1px solid rgba(16,185,129,0.3)", borderRadius: 10, padding: "10px 14px", fontSize: 13, color: "#6ee7b7", marginBottom: 18 }}>
             Your bills, customers, and ledgers are 100% safe and untouched. Access reactivates immediately once payment is confirmed.
@@ -54,20 +56,39 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
                 />
               )}
               {pay.upiPayeeName && (
-                <p style={{ fontSize: 13, fontWeight: 600, margin: "0 0 2px" }}>{pay.upiPayeeName}</p>
+                <p style={{ fontSize: 14, fontWeight: 700, margin: "0 0 4px" }}>{pay.upiPayeeName}</p>
               )}
               {pay.upiId && (
-                <p style={{ fontSize: 13, fontFamily: "monospace", fontWeight: 700, margin: 0, color: "#1d4ed8" }}>
+                <p style={{ fontSize: 14, fontFamily: "monospace", fontWeight: 700, margin: 0, color: "#1d4ed8", wordBreak: "break-all" }}>
                   UPI: {pay.upiId}
                 </p>
               )}
             </div>
           )}
 
-          <p style={{ fontSize: 13, color: "#94a3b8", margin: "0 0 18px" }}>
-            {pay?.companyName || "PentaForge Support"}
-            {pay?.supportPhone ? ` · Call / WhatsApp: ${pay.supportPhone}` : ""}
+          <p style={{ fontSize: 13, color: "#94a3b8", margin: "0 0 12px" }}>
+            {pay?.companyName || "PentaForge"}
+            {pay?.supportPhone ? ` · ${pay.supportPhone}` : ""}
           </p>
+
+          {phoneDigits && (
+            <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap", marginBottom: 16 }}>
+              <a
+                href={`tel:${phoneDigits}`}
+                style={{ background: "rgba(59,130,246,0.16)", color: "#93c5fd", border: "1px solid rgba(59,130,246,0.35)", borderRadius: 8, padding: "9px 16px", fontWeight: 700, fontSize: 13, textDecoration: "none" }}
+              >
+                Call {pay.supportPhone}
+              </a>
+              <a
+                href={`https://wa.me/${waDigits}?text=${encodeURIComponent(`Hi ${pay?.upiPayeeName || "Shekh Asif"}, I am sharing the annual maintenance renewal payment (Rs. 8,000) for account ${user.username}.`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ background: "rgba(16,185,129,0.16)", color: "#6ee7b7", border: "1px solid rgba(16,185,129,0.35)", borderRadius: 8, padding: "9px 16px", fontWeight: 700, fontSize: 13, textDecoration: "none" }}
+              >
+                WhatsApp Payment Proof
+              </a>
+            </div>
+          )}
 
           <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
             <button

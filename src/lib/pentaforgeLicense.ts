@@ -39,10 +39,10 @@ const inFlight = (global._pfLicenseInFlight ??= new Map<string, Promise<LicenseS
 
 export function fallbackPaymentInfo(): LicensePaymentInfo {
   return {
-    companyName: process.env.PENTAFORGE_SUPPORT_NAME || "PentaForge Support",
-    supportPhone: process.env.PENTAFORGE_SUPPORT_PHONE || null,
-    upiId: process.env.PENTAFORGE_UPI_ID || null,
-    upiPayeeName: process.env.PENTAFORGE_UPI_PAYEE_NAME || null,
+    companyName: process.env.PENTAFORGE_SUPPORT_NAME || "PentaForge",
+    supportPhone: process.env.PENTAFORGE_SUPPORT_PHONE || "9106744325",
+    upiId: process.env.PENTAFORGE_UPI_ID || "shekhasifofficial2024-1@oksbi",
+    upiPayeeName: process.env.PENTAFORGE_UPI_PAYEE_NAME || "Shekh Asif",
     paymentQrDataUrl: null,
   };
 }
@@ -67,7 +67,7 @@ function normalizeOrigin(raw?: string): string | null {
 }
 
 function parseUserList(raw?: string): Set<string> {
-  if (!raw?.trim()) return new Set();
+  if (!raw?.trim() || raw.trim().toLowerCase() === "none") return new Set();
   return new Set(
     raw
       .split(",")
@@ -80,9 +80,15 @@ export async function validateUserLicense(
   userId: string,
   opts?: { force?: boolean },
 ): Promise<LicenseState> {
-  const suspendedSet = parseUserList(process.env.SUSPENDED_USERS);
-  const warningSet = parseUserList(process.env.WARNING_USERS);
   const origin = normalizeOrigin(process.env.PENTAFORGE_API_URL);
+  const rawSuspended =
+    process.env.SUSPENDED_USERS !== undefined
+      ? process.env.SUSPENDED_USERS
+      : origin
+        ? ""
+        : "*";
+  const suspendedSet = parseUserList(rawSuspended);
+  const warningSet = parseUserList(process.env.WARNING_USERS);
 
   if (suspendedSet.size === 0 && warningSet.size === 0 && !origin) {
     return {
