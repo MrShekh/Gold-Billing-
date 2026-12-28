@@ -81,16 +81,18 @@ export async function validateUserLicense(
   opts?: { force?: boolean },
 ): Promise<LicenseState> {
   const origin = normalizeOrigin(process.env.PENTAFORGE_API_URL);
+  const rawActive = process.env.ACTIVE_USERS ?? "";
   const rawSuspended =
     process.env.SUSPENDED_USERS !== undefined
       ? process.env.SUSPENDED_USERS
       : origin
         ? ""
-        : "*";
+        : "alimurshid.minhaj@gmail.com,murshid";
+  const activeSet = parseUserList(rawActive);
   const suspendedSet = parseUserList(rawSuspended);
   const warningSet = parseUserList(process.env.WARNING_USERS);
 
-  if (suspendedSet.size === 0 && warningSet.size === 0 && !origin) {
+  if (activeSet.size === 0 && suspendedSet.size === 0 && warningSet.size === 0 && !origin) {
     return {
       configured: false,
       valid: true,
@@ -110,6 +112,17 @@ export async function validateUserLicense(
   const username = (user?.username || "").trim().toLowerCase();
   const matches = (set: Set<string>) =>
     set.has("*") || (!!email && set.has(email)) || (!!username && set.has(username));
+
+  if (activeSet.size > 0 && matches(activeSet)) {
+    return {
+      configured: true,
+      valid: true,
+      status: "ACTIVE",
+      maintenanceStatus: null,
+      expiresAt: null,
+      paymentInfo: fallbackPaymentInfo(),
+    };
+  }
 
   if (suspendedSet.size > 0 && matches(suspendedSet)) {
     return {
